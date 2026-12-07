@@ -176,3 +176,11 @@ V11 permite ocorrências compartilhadas sem `schedule_member_id` e adiciona índ
 `GET /api/driver` lista campos e seus atalhos para contas autenticadas. Administradores criam campos em `POST /api/driver/fields` e atalhos em `POST /api/driver/fields/{id}/shortcuts`; editam/excluem nos respectivos `/fields/{id}` e `/shortcuts/{id}`. Campos têm nome, descrição e imagem opcional; atalhos têm nome, URL HTTP(S) e imagem opcional. Omitir `image` conserva a foto; enviar `""` remove. Imagens PNG/JPEG/WEBP até 250 KiB são armazenadas no banco e servidas por endpoints autenticados próprios, sem transportar os bytes nas listagens ou na auditoria. Limites: 200 campos e 2.000 atalhos.
 
 Excluir um campo remove os atalhos dele após confirmação no portal. A auditoria preserva criação, alteração e exclusão com autor e nomes, incluindo exclusões em cascata. V13 cria as tabelas do Driver e seus gatilhos; conserva as migrações V1–V12 e os dados anteriores. Não adiciona campos ou atalhos de exemplo nem altera os atalhos do Início.
+
+## Revisão 1.2.05 — leitura e edição de ideias
+
+`PATCH /api/ideas/{id}` aceita `title` (3–200 caracteres), `description` (0–12000), `category` e/ou `status`. Campos ausentes são preservados e a resposta continua sendo 204. O autor pode editar o conteúdo da própria ideia; administradores podem editar qualquer ideia. Alterar status e excluir continuam restritos aos administradores. Campos de autoria, votos e data não podem ser enviados na edição.
+
+A atualização valida todos os campos antes de salvar, usa transação e bloqueio da ideia, preserva votos e registra as alterações na auditoria existente. Não há migração nova. Inclui sete testes de integração específicos, além da suíte existente.
+
+Numeração das revisões: de 01 a 15. Após 1.2.15, o próximo ciclo começa em 1.3.01.

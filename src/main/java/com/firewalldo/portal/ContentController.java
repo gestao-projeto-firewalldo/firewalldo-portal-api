@@ -42,12 +42,19 @@ class ContentController {
 
     @PatchMapping("/ideas/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     void updateIdea(@RequestAttribute Actor actor, @PathVariable String id, @RequestBody JsonNode body) {
-        actor.requireAdmin();
-        String status = new Input(body).choice("status", "nova", "em_analise", "aprovada", "arquivada");
-        if (db.sql.update("UPDATE ideas SET status = ? WHERE id = ?", status, Input.id(id)) == 0) {
-            throw ApiError.missing("Ideia não encontrada.");
-        }
+        var form = new Input(body);
+        form.only("title", "description", "category", "status");
+        if (body.isEmpty()) throw ApiError.invalid("Informe os campos que deseja editar.");
+        UUID ideaId = Input.id(id);
+        var idea = db.require("Ideia não encontrada.", "SELECT to_jsonb(i) FROM ideas i WHERE id = ? FOR UPDATE", ideaId);
+        if (!actor.id().toString().equals(idea.path("author_id").asText()) || form.has("status")) actor.requireAdmin();
+        String title = form.has("title") ? form.text("title", 3, 200) : idea.path("title").asText();
+        String description = form.has("description") ? form.text("description", 0, 12000) : idea.path("description").asText();
+        String category = form.has("category") ? form.choice("category", "video", "educacao", "redes_sociais", "pratica", "guia", "bastidores") : idea.path("category").asText();
+        String status = form.has("status") ? form.choice("status", "nova", "em_analise", "aprovada", "arquivada") : idea.path("status").asText();
+        db.sql.update("UPDATE ideas SET title = ?, description = ?, category = ?, status = ? WHERE id = ?", title, description, category, status, ideaId);
     }
 
     /** Exclusão definitiva (V1.9). Os votos são removidos em cascata pelo banco. */
