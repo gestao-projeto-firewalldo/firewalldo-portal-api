@@ -130,6 +130,32 @@ class ContentController {
         return shortcuts();
     }
 
+    /**
+     * V1.2.06: muda só a ordem dos atalhos (arrastar e soltar no Acesso rápido).
+     * Recebe {"ids": [...]} na ordem nova. Não cria, não apaga e não altera nome, link ou logo.
+     * Atalhos que não vieram na lista (ex.: criados por outra pessoa ao mesmo tempo) ficam no fim, na ordem em que estavam.
+     */
+    @PutMapping("/settings/shortcuts/order")
+    @Transactional
+    List<JsonNode> reorderShortcuts(@RequestAttribute Actor actor, @RequestBody JsonNode body) {
+        actor.requireAdmin();
+        db.lock(470005L);
+        new Input(body).only("ids");
+        List<String> ids = Input.unique(Input.list(body.path("ids"), 100, node -> {
+            if (!node.isTextual() || !node.textValue().matches("[A-Za-z0-9_-]{1,80}")) throw ApiError.invalid("Valor inválido para ids.");
+            return node.textValue();
+        }));
+        db.sql.update("""
+            WITH wanted AS (SELECT w.id, w.ord FROM unnest(?::text[]) WITH ORDINALITY AS w(id, ord)),
+            ranked AS (
+              SELECT s.id, (row_number() OVER (ORDER BY w.ord IS NULL, w.ord, s.position, s.id) - 1)::integer AS n
+              FROM shortcuts s LEFT JOIN wanted w ON w.id = s.id
+            )
+            UPDATE shortcuts s SET position = r.n FROM ranked r WHERE s.id = r.id AND s.position <> r.n
+            """, Store.array(ids));
+        return shortcuts();
+    }
+
     /** Cria um atalho novo no fim da lista (Visão geral → Acesso rápido → Adicionar). */
     @PostMapping("/settings/shortcuts")
     @ResponseStatus(HttpStatus.CREATED)

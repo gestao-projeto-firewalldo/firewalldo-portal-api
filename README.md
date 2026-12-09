@@ -184,3 +184,7 @@ Excluir um campo remove os atalhos dele após confirmação no portal. A auditor
 A atualização valida todos os campos antes de salvar, usa transação e bloqueio da ideia, preserva votos e registra as alterações na auditoria existente. Não há migração nova. Inclui sete testes de integração específicos, além da suíte existente.
 
 Numeração das revisões: de 01 a 15. Após 1.2.15, o próximo ciclo começa em 1.3.01.
+
+## Revisão 1.2.06 — ordem dos atalhos do Acesso rápido
+
+`PUT /api/settings/shortcuts/order` recebe `{"ids": [...]}` na nova ordem e altera somente a posição dos atalhos (administradores). Não cria, não apaga e não muda nome, link ou logo. Ids inexistentes são ignorados; atalhos ausentes da lista ficam no fim, na ordem anterior. Não há migração nova. Inclui testes de integração específicos.
