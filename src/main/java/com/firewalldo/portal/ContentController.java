@@ -82,7 +82,7 @@ class ContentController {
         return db.list("""
             SELECT jsonb_build_object('id', id, 'kind', kind, 'title', title, 'description', description,
               'createdAt', to_char(created_at AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'),
-              'createdAtIso', created_at, 'read', read)
+              'createdAtIso', created_at, 'read', read, 'link', link)
             FROM notifications WHERE member_id = ? ORDER BY created_at DESC, id LIMIT 100
             """, actor.id());
     }
